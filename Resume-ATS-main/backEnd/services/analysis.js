@@ -39,11 +39,13 @@ export async function analyzeResume(text, jobDescription = '') {
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const prompt = `You are an ATS resume expert. Score ONLY evidence present in the supplied resume. Never invent experience, skills, metrics, keywords, or sections. Return ONLY valid JSON matching this exact shape: {"score": number, "verdict": string, "summary": string, "strengths": string[], "improvements": string[], "keywords": {"matched": string[], "missing": string[]}, "sections": [{"name": string, "score": number, "note": string}]}. The score must be a defensible 0-100 assessment based on contact/header, experience evidence, skills/keyword evidence, and ATS formatting. If a job description is supplied, weigh keyword match against it; otherwise state that no target role was supplied. Keep every claim grounded in the text. Resume:\n${text.slice(0, 30000)}\nJob description:\n${jobDescription.slice(0, 12000)}`;
 
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const candidateModels = [primaryModel, 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'].filter((m, idx, arr) => arr.indexOf(m) === idx);
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+  const candidateModels = [primaryModel, 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3.8-flash']
+    .filter((m, idx, arr) => m && arr.indexOf(m) === idx);
 
   let lastError;
   for (const modelName of candidateModels) {
+    let timeoutId;
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,
@@ -52,7 +54,7 @@ export async function analyzeResume(text, jobDescription = '') {
       const timeout = new Promise((_, reject) => {
         const error = new Error(`Gemini analysis timed out (${modelName}).`);
         error.statusCode = 504;
-        setTimeout(() => reject(error), 45_000);
+        timeoutId = setTimeout(() => reject(error), 20_000);
       });
       const response = await Promise.race([model.generateContent(prompt), timeout]);
       const rawText = response.response.text();
@@ -62,6 +64,8 @@ export async function analyzeResume(text, jobDescription = '') {
     } catch (err) {
       lastError = err;
       const isRetryable =
+        err.statusCode === 504 ||
+        err.message?.includes('timed out') ||
         err.message?.includes('429') ||
         err.message?.includes('503') ||
         err.message?.includes('404') ||
@@ -74,6 +78,8 @@ export async function analyzeResume(text, jobDescription = '') {
         continue;
       }
       throw err;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 

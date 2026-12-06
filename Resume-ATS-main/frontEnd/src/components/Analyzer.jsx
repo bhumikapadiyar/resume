@@ -230,7 +230,7 @@ export default function Analyzer({
           <div className="scanning-radar"></div>
           <div>
             <strong>AI Scanning in progress...</strong>
-            <p>Evaluating keywords, section hierarchy, and semantic ATS alignment with Gemini 3.6 Flash.</p>
+            <p>Evaluating keywords, section hierarchy, and semantic ATS alignment with Gemini AI.</p>
           </div>
         </div>
       )}
