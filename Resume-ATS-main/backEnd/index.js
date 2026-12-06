@@ -104,7 +104,10 @@ app.post('/api/analyze', requireAuth, upload.single('resume'), async (req, res, 
     const { result: analysis, source } = await analyzeResume(text, req.body.jobDescription || '');
     if (req.file) req.resumeAsset = await uploadResume(req.file);
     if (process.env.MONGO_URI) {
-      await Analysis.create({ user: req.auth.sub, resumeName: req.file?.originalname || 'Pasted resume', resumeText: text.slice(0, 30000), resumeFile: req.resumeFile, resumeAsset: req.resumeAsset, jobDescription: req.body.jobDescription || '', score: analysis.score, result: analysis, source });
+      await connectDB();
+      if (Analysis.db.readyState === 1) {
+        await Analysis.create({ user: req.auth.sub, resumeName: req.file?.originalname || 'Pasted resume', resumeText: text.slice(0, 30000), resumeFile: req.resumeFile, resumeAsset: req.resumeAsset, jobDescription: req.body.jobDescription || '', score: analysis.score, result: analysis, source });
+      }
     }
     res.json({ analysis, source, resumeAsset: req.resumeAsset || null });
   } catch (error) {

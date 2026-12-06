@@ -1,10 +1,11 @@
 import React from 'react';
 import './AuthScreen.css';
 
-export default function AuthScreen({ authMode, setAuthMode, name, setName, email, setEmail, password, setPassword, authenticate, error, setError }) {
+export default function AuthScreen({ authMode, setAuthMode, name, setName, email, setEmail, password, setPassword, authenticate, loading, error, setError }) {
   const signup = authMode === 'signup';
 
   const toggleAuthMode = () => {
+    if (loading) return;
     if (setError) setError('');
     setAuthMode(signup ? 'login' : 'signup');
   };
@@ -76,8 +77,10 @@ export default function AuthScreen({ authMode, setAuthMode, name, setName, email
 
             {error && <div className="error">{error}</div>}
 
-            <button className="primary-button" type="submit">
-              {signup ? 'Create my workspace' : 'Sign in'} <span>→</span>
+            <button className="primary-button" type="submit" disabled={loading}>
+              {loading
+                ? (signup ? 'Creating account...' : 'Signing in...')
+                : (signup ? 'Create my workspace' : 'Sign in')} <span>→</span>
             </button>
           </form>
 

@@ -1,4 +1,8 @@
-const API_BASE = (typeof window !== 'undefined' && window.location.port === '3000')
+const isLocalPreview = typeof window !== 'undefined'
+  && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  && window.location.port !== '4000';
+
+const API_BASE = isLocalPreview
   ? `${window.location.protocol}//${window.location.hostname}:4000`
   : '';
 

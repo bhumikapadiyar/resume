@@ -4,7 +4,7 @@ import AuthScreen from './components/AuthScreen.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import { analyzeResume, authenticate } from './services/api.js';
 import { setSession, clearSession } from './store/authSlice.js';
-import { analysisStarted, analysisSucceeded, analysisFailed } from './store/analysisSlice.js';
+import { analysisStarted, analysisSucceeded, analysisFailed, analysisCleared } from './store/analysisSlice.js';
 
 export default function App() {
   const dispatch = useDispatch();
@@ -14,6 +14,7 @@ export default function App() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
   const [resume, setResume] = useState('');
   const [job, setJob] = useState('');
   const [file, setFile] = useState(null);
@@ -23,12 +24,30 @@ export default function App() {
 
   async function handleAuthentication(event) {
     event.preventDefault();
+    if (authLoading) return;
     setError('');
+    setAuthLoading(true);
     try {
-      const data = await authenticate(authMode, { name, email, password });
+      const payload = authMode === 'signup' ? { name, email, password } : { email, password };
+      const data = await authenticate(authMode, payload);
       const session = { ...data.user, token: data.token };
       dispatch(setSession(session));
-    } catch (requestError) { setError(requestError.message); }
+      setPassword('');
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  function handleSignOut() {
+    dispatch(clearSession());
+    dispatch(analysisCleared());
+    setResume('');
+    setJob('');
+    setFile(null);
+    setError('');
+    setActiveTab('analyze');
   }
 
   async function handleAnalysis() {
@@ -64,6 +83,7 @@ export default function App() {
           password,
           setPassword,
           authenticate: handleAuthentication,
+          loading: authLoading,
           error,
           setError
         }}
@@ -75,7 +95,7 @@ export default function App() {
     <Dashboard
       {...{
         user,
-        setUser: () => dispatch(clearSession()),
+        setUser: handleSignOut,
         activeTab,
         setActiveTab,
         resume,

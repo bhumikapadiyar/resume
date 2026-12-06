@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node Resume-ATS-main/backEnd/index.js",
-    "build": "node Resume-ATS-main/frontEnd/node_modules/esbuild/bin/esbuild Resume-ATS-main/frontEnd/src/index.js --bundle --minify --outfile=public/app.js --loader:.js=jsx"
+    "dev": "node Resume-ATS-main/backEnd/index.js",
+    "build": "node Resume-ATS-main/frontEnd/node_modules/esbuild/bin/esbuild Resume-ATS-main/frontEnd/src/index.js --bundle --minify --outfile=Resume-ATS-main/frontEnd/public/app.js --loader:.js=jsx && node -e \"const fs=require('fs'); for (const f of ['app.js','app.css','index.html']) { if (fs.existsSync('Resume-ATS-main/frontEnd/public/'+f)) fs.copyFileSync('Resume-ATS-main/frontEnd/public/'+f, 'public/'+f); }\""
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

@@ -1,10 +1,24 @@
 import bcrypt from 'bcryptjs';
 import express from 'express';
+import connectDB from '../config/db.js';
 import User from '../models/User.js';
 import { createAccessToken } from '../middleware/auth.js';
 import { normalizeEmail, validateCredentials } from '../utils/validation.js';
 
 const router = express.Router();
+
+router.use(async (req, res, next) => {
+  if (!process.env.MONGO_URI) {
+    return res.status(503).json({ error: 'Sign-in and account creation require MONGO_URI. Configure it in your environment and restart the server.' });
+  }
+  if (User.db.readyState !== 1) {
+    await connectDB();
+  }
+  if (User.db.readyState !== 1) {
+    return res.status(503).json({ error: 'The account database is not connected. Check MONGO_URI and try again.' });
+  }
+  next();
+});
 
 function publicUser(user) {
   return { id: user._id, name: user.name, email: user.email };

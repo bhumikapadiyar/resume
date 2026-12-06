@@ -1,9 +1,22 @@
 import express from 'express';
+import connectDB from '../config/db.js';
 import Analysis from '../models/Analysis.js';
 import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 router.use(requireAuth);
+router.use(async (req, res, next) => {
+  if (!process.env.MONGO_URI) {
+    return res.status(503).json({ error: 'Database features require MONGO_URI.' });
+  }
+  if (Analysis.db.readyState !== 1) {
+    await connectDB();
+  }
+  if (Analysis.db.readyState !== 1) {
+    return res.status(503).json({ error: 'The database is not connected. Check MONGO_URI and try again.' });
+  }
+  next();
+});
 
 router.get('/', async (req, res, next) => {
   try {
